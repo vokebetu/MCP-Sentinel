@@ -118,6 +118,17 @@ def page_label(page):
     return int(first.replace(",", "")), int(last.replace(",", "")), int(page_no.replace(",", ""))
 
 
+def wait_label(page, expected):
+    for _ in range(60):
+        try:
+            if page_label(page) == expected:
+                return
+        except AttributeError:
+            pass
+        page.wait_for_timeout(250)
+    assert page_label(page) == expected
+
+
 def no_api_errors(page):
     alerts = " ".join(page.locator('[data-testid="stAlert"]').all_inner_texts())
     return "HTTP 503" not in alerts and "not reachable" not in alerts and "took too long" not in alerts
@@ -348,14 +359,16 @@ def test_page_size_changes_rows_paging_export_and_keeps_selection(page):
     pick_page_size(page, 10)
     wait_text(page, "showing 1–10")
     page.wait_for_timeout(1200)
-    assert len(grid_rows(page)) == 10 and page_label(page) == (1, 10, 1)
+    wait_label(page, (1, 10, 1))
+    assert len(grid_rows(page)) == 10
     page.get_by_role("button", name="Next ▶").click()
     wait_text(page, "showing 11–20")
-    assert page_label(page) == (11, 20, 2)
+    wait_label(page, (11, 20, 2))
     pick_page_size(page, 50)
     wait_text(page, "showing 1–50")
     page.wait_for_timeout(1500)
-    assert page_label(page) == (1, 50, 1) and selected_count(page) == 1
+    wait_label(page, (1, 50, 1))
+    assert selected_count(page) == 1
     page.get_by_role("button", name="Next ▶").click()
     wait_text(page, "showing 51–100")
     for name in ("Compare", "Server search"):
@@ -427,6 +440,67 @@ def test_ai_named_server_overrides_stale_scope_and_follow_up_keeps_it(page):
     question.press("Enter")
     page.get_by_test_id("stChatMessage").nth(3).wait_for(timeout=110000)
     wait_text(page, "Scope used: ac.snag/snag (from the previous answer)", timeout=110000)
+    page.get_by_role("button", name="New chat").click()
+    wait_text(page, "Server: Any")
+    page.get_by_role("link", name="Server search").click()
+    page.wait_for_timeout(1500)
+    page.get_by_role("button", name="Clear", exact=True).click()
+
+
+def export_all_rows(page):
+    button = page.get_by_role("button", name=re.compile(r"Export all [\d,]+ filtered results"))
+    total = int(re.search(r"Export all ([\d,]+)", button.inner_text()).group(1).replace(",", ""))
+    with page.expect_download(timeout=180000) as download:
+        button.click()
+    return total, list(csv.DictReader(io.StringIO(Path(download.value.path()).read_text(encoding="utf-8"))))
+
+
+def test_all_filtered_results_export_matches_total_and_order(page):
+    open_search(page)
+    search_for(page, "postgres")
+    page.wait_for_timeout(2500)
+    total, rows = export_all_rows(page)
+    assert len(rows) == total > 25
+    for screen, exported in zip(grid_rows(page), rows):
+        server_id, name = re.match(r"profile\?server_id=(\d+)#(.+)$", screen[1]).groups()
+        assert exported["Server ID"] == server_id and exported["Server"] == name
+    page.get_by_role("button", name="Clear all").click()
+    for _ in range(60):
+        if page.get_by_placeholder(SEARCH_BOX).input_value() == "" and page.get_by_text(re.compile(r"[\d,]{6,} servers · showing 1–25")).count():
+            break
+        page.wait_for_timeout(250)
+    page.wait_for_timeout(1000)
+    page.get_by_role("button", name="Has vulnerabilities").click()
+    wait_text(page, "Vulnerability evidence: Findings recorded")
+    page.wait_for_timeout(1500)
+    total, rows = export_all_rows(page)
+    assert len(rows) == total > 1000 and all(r["Vulnerability evidence ⓘ"].startswith("Findings") for r in rows)
+    page.get_by_role("button", name="Clear all").click()
+
+
+@pytest.mark.skipif(os.environ.get("RUN_LIVE_AI_TESTS") != "1", reason="set RUN_LIVE_AI_TESTS=1 to allow live model requests")
+def test_ai_new_selection_wins_over_older_conversation(page):
+    page.goto(f"{FRONTEND_URL}/ai")
+    wait_text(page, "evidence chunks")
+    question = page.get_by_placeholder("Ask about a server, vulnerability, or missing assessment")
+    question.fill("Summarize the security evidence for ac.inference.sh/mcp")
+    question.press("Enter")
+    wait_text(page, "Scope used: ac.inference.sh/mcp", timeout=110000)
+    page.get_by_role("link", name="Server search").click()
+    wait_text(page, "showing 1–25")
+    page.wait_for_timeout(1200)
+    for name in ("io.github.MervinPraison/praisonai", "io.github.SAP/mdk-mcp-server"):
+        search_for(page, name, expect=name)
+        tick(page, 0)
+    assert selected_count(page) == 2
+    page.get_by_role("button", name="Ask AI").click()
+    wait_text(page, "Server: 2 servers")
+    question = page.get_by_placeholder("Ask about a server, vulnerability, or missing assessment")
+    question.fill("Compare these two servers")
+    question.press("Enter")
+    wait_text(page, "Scope used: io.github.MervinPraison/praisonai, io.github.SAP/mdk-mcp-server (selected scope)", timeout=110000)
+    answer = page.get_by_test_id("stChatMessage").last.inner_text()
+    assert "praisonai" in answer.lower() and "mdk-mcp-server" in answer.lower()
     page.get_by_role("button", name="New chat").click()
     wait_text(page, "Server: Any")
     page.get_by_role("link", name="Server search").click()

@@ -444,7 +444,8 @@ def run_case(case, ctx, gold, checked_none, cases, strategy):
         tokens[0] += body.get("input_tokens", 0)
         tokens[1] += body.get("output_tokens", 0)
         history += [{"role": "user", "content": fill(setup["question"], ctx)},
-                    {"role": "assistant", "content": body["answer"][:4000], "server_ids": [s["server_id"] for s in body.get("scope") or []][:4]}]
+                    {"role": "assistant", "content": body["answer"][:4000], "server_ids": [s["server_id"] for s in body.get("scope") or []][:4],
+                     "selected_ids": [s["server_id"] for s in body.get("selected_scope") or []][:4]}]
     code, body, seconds = ask(case, ctx, history, strategy)
     if code != 200:
         return {**row, "outcome": "error", "setup": setups, "reasons": [f"HTTP {code}: {body.get('detail')}"], "seconds": round(seconds, 2)}

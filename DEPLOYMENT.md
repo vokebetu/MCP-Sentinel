@@ -222,7 +222,7 @@ Answers cite sources inline as `[1]`, `[2]`. Every number is checked against the
 Which servers an answer uses (first match wins):
 
 1. Servers named in the question by exact registry name. Selected servers are added only if the question says "selected".
-2. A follow-up ("it", "those two"): the servers the previous answer used.
+2. A follow-up ("it", "those two"): the servers the previous answer used, unless the selection changed since that answer.
 3. The selected scope.
 4. Otherwise the whole database. Count and ranking questions ("how many servers …") use the whole database even when servers are selected.
 

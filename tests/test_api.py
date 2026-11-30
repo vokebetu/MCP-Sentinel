@@ -500,7 +500,8 @@ def test_follow_up_uses_previous_answer_scope_over_selection(client, monkeypatch
     monkeypatch.setattr(ai, "retrieve", lambda text, top_k, scope=(): scopes.append(list(scope)) or [])
     capture_ai(ai, monkeypatch)
     history = [{"role": "user", "content": f"What version is {target['registry_name']}?"},
-               {"role": "assistant", "content": f"Version {target['version']} [1].", "server_ids": [target["server_id"]]}]
+               {"role": "assistant", "content": f"Version {target['version']} [1].", "server_ids": [target["server_id"]],
+                "selected_ids": [stale_a["server_id"], stale_b["server_id"]]}]
     body = client.post("/api/ai/chat", json={"question": "Does it declare a package?", "history": history,
                                              "server_ids": [stale_a["server_id"], stale_b["server_id"]]}).json()
     assert scopes[-1] == [target["server_id"]] and body["scope_source"] == "follow_up"
@@ -643,3 +644,22 @@ def test_checked_none_found_answers_get_a_not_proof_note(client, monkeypatch):
     assert notes == ["No known findings in completed checks is not proof of safety: only the declared package versions were checked."]
     reply["text"] = "x/y was checked and no advisories were found, which does not prove it is safe [1]."
     assert client.post("/api/ai/chat", json={"question": "Show a checked server"}).json()["coverage_notes"] == []
+
+
+def test_new_selection_wins_over_follow_up_from_an_older_answer(client, monkeypatch):
+    ai = importlib.import_module("app.ai")
+    old, new_a, new_b = three_servers(client)
+    scopes = []
+    monkeypatch.setattr(ai, "retrieve", lambda text, top_k, scope=(): scopes.append(list(scope)) or [])
+    capture_ai(ai, monkeypatch)
+    history = [{"role": "user", "content": f"Summarize {old['registry_name']}"},
+               {"role": "assistant", "content": "Summary [1].", "server_ids": [old["server_id"]], "selected_ids": [old["server_id"]]}]
+    body = client.post("/api/ai/chat", json={"question": "Compare these two servers", "history": history,
+                                             "server_ids": [new_a["server_id"], new_b["server_id"]]}).json()
+    assert scopes[-1] == [new_a["server_id"], new_b["server_id"]] and body["scope_source"] == "selection"
+    same = [{"role": "user", "content": "Compare these two servers"},
+            {"role": "assistant", "content": "Compared [1][2].", "server_ids": [new_a["server_id"], new_b["server_id"]],
+             "selected_ids": [new_a["server_id"], new_b["server_id"]]}]
+    body = client.post("/api/ai/chat", json={"question": "Which of them has more advisories?", "history": same,
+                                             "server_ids": [new_a["server_id"], new_b["server_id"]]}).json()
+    assert scopes[-1] == [new_a["server_id"], new_b["server_id"]] and body["scope_source"] == "follow_up"

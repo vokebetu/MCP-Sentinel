@@ -196,7 +196,7 @@ Exports four database views (read-only), builds Bronze/Silver/Gold Parquet files
    Results go to `docs/benchmark/results/`, one line per run to `docs/benchmark/history.csv`. Details: `DEPLOYMENT.md`, section 11.
 
 - The browser tests need the app running at <http://localhost:8501> (or set `FRONTEND_URL`). They are skipped otherwise.
-- AI tests use fake model answers. The live AI browser tests run only with `RUN_LIVE_AI_TESTS=1`. They need an OpenAI key and the AI index, and make about 6 OpenAI requests.
+- AI tests use fake model answers. The live AI browser tests run only with `RUN_LIVE_AI_TESTS=1`. They need an OpenAI key and the AI index, and make about 9 OpenAI requests.
 
 ## App pages
 

@@ -32,6 +32,7 @@ class Turn(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=4000)
     server_ids: list[int] = Field(default_factory=list, max_length=4)
+    selected_ids: list[int] = Field(default_factory=list, max_length=4)
 
 
 class Question(BaseModel):
@@ -514,6 +515,11 @@ def history_scope(history):
     return []
 
 
+def selection_changed(history, selected):
+    last = next((turn for turn in reversed(history) if turn.role == "assistant"), None)
+    return bool(selected) and last is not None and set(last.selected_ids) != set(selected)
+
+
 def resolve_scope(question, query):
     selected = list(dict.fromkeys(question.server_ids))
     names = candidate_names(query)
@@ -522,7 +528,7 @@ def resolve_scope(question, query):
     if named or missing:
         extra = [sid for sid in selected if sid not in named] if SELECTION_REF.search(query) else []
         return (named + extra)[:4], "question+selection" if extra else "question", missing
-    if FOLLOW_UP.search(query) and not SELECTION_REF.search(query):
+    if FOLLOW_UP.search(query) and not SELECTION_REF.search(query) and not selection_changed(question.history, selected):
         previous = history_scope(question.history)
         if previous:
             return previous, "follow_up", []

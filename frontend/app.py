@@ -561,7 +561,7 @@ def search():
             ex[0].download_button("Export visible page (CSV)", to_csv(rows), file_name=f"mcp-sentinel-page-{page}.csv", mime="text/csv",
                                   on_click="ignore", icon=":material/download:", width="stretch",
                                   help="The rows and columns on screen, in the same order.")
-            ex[1].download_button(f"Export all {total:,} filtered results (CSV)", lambda: export_all(params, st.session_state["columns"]),
+            ex[1].download_button(f"Export all {total:,} filtered results (CSV)", lambda chosen=list(st.session_state["columns"]), query=dict(params): export_all(query, chosen),
                                   file_name="mcp-sentinel-filtered.csv", mime="text/csv", on_click="ignore", icon=":material/download:",
                                   width="stretch", help="Every server that matches the filters, same columns and order.")
             st.caption("Blank Repo = no repository declared. Missing values: " + "; ".join(f"{k} = {v}" for k, v in MISSING_HELP.items()))
@@ -1041,7 +1041,8 @@ def ai_examples():
 
 def ai_request(question, ai):
     history = [{"role": m["role"], "content": m["content"][:4000],
-                **({"server_ids": [x["server_id"] for x in m["result"].get("scope") or []][:4]} if m["role"] == "assistant" else {})}
+                **({"server_ids": [x["server_id"] for x in m["result"].get("scope") or []][:4],
+                    "selected_ids": [x["server_id"] for x in m["result"].get("selected_scope") or []][:4]} if m["role"] == "assistant" else {})}
                for m in ai["messages"][-6:]]
     try:
         response = requests.post(f"{BACKEND_URL}/api/ai/chat", json={"question": question, "history": history, "strategy": ai["strategy"],

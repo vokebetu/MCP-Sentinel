@@ -21,7 +21,7 @@
 | Spark analytics | Bronze/Silver/Gold Parquet, 4 SQL reports, K-Means on 16,514 servers |
 | App | FastAPI + Streamlit in Docker Compose |
 | Backup | two dump files (37 MB data, 77 MB AI index), restore tested |
-| Tests | 105 automated tests, 42 database checks, 28-question AI benchmark |
+| Tests | 108 automated tests, 42 database checks, 28-question AI benchmark |
 
 ## 2. Data Modeling and Database Design
 
@@ -287,7 +287,7 @@ Rule: only individual records are loaded. Summary counts are never turned into r
 
 | Test | Result |
 |---|---|
-| Automated tests (`pytest`) | 105 passed: 16 unit, 9 frontend helper, 20 database, 38 API, 17 browser (including three live AI tests), 5 Spark |
+| Automated tests (`pytest`) | 108 passed: 16 unit, 9 frontend helper, 20 database, 39 API, 19 browser (including four live AI tests), 5 Spark |
 | AI benchmark (`./scripts/run_benchmark.sh`) | 84/84 over 3 runs (28 questions) |
 | Database checks (`importer validate`) | 42/42 passed |
 | Import twice | identical row counts |
@@ -482,7 +482,7 @@ With `ai.azquo/azquo` and `ai.leadmcp/leadmcp` still selected, "What version is 
 | "Not retrieved" and "not in the database" looked the same | a name that is not in the registry gets a fixed "not in the stored registry snapshot" answer with the snapshot date |
 | Coverage notes repeated for every selected server | one note per server in scope, only for security questions, only when the answer does not already say it |
 
-Order: named in the question, then a follow-up ("it", "those two": the servers of the previous answer), then the selection, then the whole database. Count and ranking questions use the whole database even with a selection.
+Order: named in the question, then a follow-up ("it", "those two": the servers of the previous answer, unless the selection changed since then), then the selection, then the whole database. Count and ranking questions use the whole database even with a selection.
 
 ### Benchmark with known answers
 
@@ -528,6 +528,7 @@ The new query filters, sorts and counts on cheap columns, then computes the summ
 | CSV did not match the screen | one formatter for screen and CSV; "visible page" and "all filtered results" exports |
 | Compare listed 20+ equal-weight rows | summary cards, grouped sections, differences highlighted, provenance collapsed |
 | "Has vulnerabilities" sorted by concerns took 1.8 s | per-row lookup of findings instead of a join the planner misjudged (same order for all 50,019 servers), and PostgreSQL JIT off for the API's short queries: 0.85 s |
+| "Export all filtered results" failed with "Failed to generate file for download" | the file is built from the columns and filters captured when the page is drawn; a browser test downloads all 6,048 "Has vulnerabilities" rows |
 | Fixed 25 rows per page | 10, 25, 50 or 100 rows; the first visible row stays on screen; selections and exports follow the chosen size |
 | Grey text boxes looked disabled | theme in `frontend/.streamlit/config.toml`; search box, chat box and select boxes white with a 3:1 contrast border and a focus ring; disabled ones stay grey |
 

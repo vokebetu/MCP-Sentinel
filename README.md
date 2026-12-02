@@ -29,7 +29,7 @@ flowchart LR
     K --> M[K-Means clustering]
 ```
 
-Docker Compose connects the database, backend and frontend. The operational application uses PostgreSQL for structured queries and evidence retrieval. Spark runs as a separate batch analytics path, preserving raw exports in Bronze, standardizing records in Silver and generating analysis-ready features in Gold without modifying the operational database.
+See the [final architecture details](docs/ARCHITECTURE.md) for services, ports, data flow and trust boundaries. Docker Compose connects the database, backend and frontend. The operational application uses PostgreSQL for structured queries and evidence retrieval. Spark runs as a separate batch analytics path, preserving raw exports in Bronze, standardizing records in Silver and generating analysis-ready features in Gold without modifying the operational database.
 
 ## 3. Data and Database
 
@@ -160,7 +160,7 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed settings, backup, restoration an
 | `data/` | Demo, full bundle, dumps and research data |
 | `tests/` | Automated tests |
 | `docs/` | Design, sprint documentation, evaluation and screenshots |
-| `presentation/` | Final showcase poster (add PDF before release) |
+| `presentation/` | [Final showcase poster](presentation/Team2_Poster.pdf) |
 
 ## 7. Limitations and Future Work
 
@@ -172,7 +172,7 @@ Reviewer feedback about bank third-party risk requirements prompted an implement
 
 - **Sana Shaik:** Security research, data-source evaluation, data modeling and project documentation; showcase presentation preparation.
 - **Sahir Shaik:** Project development and showcase collaboration.
-- **Shreem Dixit:** Project development and showcase collaboration.
+- **Shreem Dixit:** System architecture planning, database technology evaluation, technical documentation and showcase presentation preparation; explained the system data flow and enterprise security use case.
 - **Dias Utebekov:** Core implementation and project integration.
 
 Individual implementation details should be confirmed against team task records and Git history before tagging the final release. See [commit history](https://github.com/vokebetu/MCP-Sentinel/commits/main/) for repository activity.
